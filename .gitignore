@@ -1,0 +1,15 @@
+# Signing keys and built artifacts must never be committed
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
