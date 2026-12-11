@@ -1,0 +1,23 @@
+import chromium from '@sparticuz/chromium';
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: [...chromium.args, '--no-sandbox'], headless: 'shell' });
+const page = await browser.newPage();
+await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36');
+await page.setRequestInterception(true);
+const blocked = []; page.on('request', r => { const u = r.url(); if (u.startsWith('file:') || u.startsWith('data:')) return r.continue(); blocked.push(u.slice(0, 60)); r.abort(); });
+const errs = []; page.on('pageerror', e => errs.push(String(e).slice(0, 140)));
+await page.setViewport({ width: 1919, height: 959 });
+await page.goto('file:///mnt/user-data/outputs/speed-test.html', { waitUntil: 'load' });
+await new Promise(r => setTimeout(r, 1500));
+const info = await page.evaluate(async () => {
+  await document.fonts.ready;
+  const faces = [...document.fonts].map(f => `${f.family} ${f.weight}: ${f.status}`);
+  const icons = [...document.querySelectorAll('.res .lab svg')].map(s => { const b = s.getBoundingClientRect(); return `${s.getAttribute('class')} ${Math.round(b.width)}x${Math.round(b.height)}`; });
+  const used = getComputedStyle(document.querySelector('h3')).fontFamily;
+  return { faces, icons, used, bodyFont: getComputedStyle(document.body).fontFamily };
+});
+console.log(JSON.stringify(info, null, 1));
+console.log('network requests attempted by the page (all blocked):', blocked.length, blocked.slice(0, 8));
+console.log('page errors:', errs);
+await page.screenshot({ path: './out/offline_top.png' });
+await browser.close();
